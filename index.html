@@ -63,84 +63,63 @@
 
     <!-- 1. Connexion -->
     <div class="box">
-        <strong>1. Configuration & Authentification</strong>
-        <input type="text" id="url" value="https://digital-test.odoo.com" placeholder="URL Odoo Online">
-        <input type="text" id="db" placeholder="Nom de la base (ex: ma-societe)" value="digital-test">
-        <input type="text" id="username" placeholder="Email / Login Odoo" value="digitalwebifyfr@gmail.com">
-        <input type="password" id="api_key" placeholder="Clé API (générée dans votre profil Odoo)" value="8eab98cbce7ef521622477a08a83a4dcb7eb4b47
-">
-        <button onclick="login()">1. Connexion (Obtenir UID)</button>
-        <small>UID actuel : <span id="uid_display">Non connecté</span></small>
+        <form action="/login" method="get">
+            <button>1. Connexion (Obtenir UID)</button>
+        </form>
     </div>
 
-    <!-- 2. Formulaire CRUD -->
     <div class="box">
-        <strong>2. Actions CRUD</strong>
-        <input type="number" id="partner_id" placeholder="ID (nécessaire pour Update et Delete)">
-        <input type="text" id="sale_name" name="sale_name">
-        <input type="text" id="partner_name" placeholder="Nom du contact">
-        <input type="email" id="partner_email" placeholder="Email du contact">
+        <strong>Sales</strong>
 
-        <button onclick="createPartner()">Créer (CREATE)</button>
-        <button onclick="readPartners()">Lister les 5 derniers (READ)</button>
-        <button onclick="updatePartner()">Modifier par ID (UPDATE)</button>
-        <button onclick="deletePartner()" class="danger">Supprimer par ID (DELETE)</button>
-        <button onclick="getAvailableModels()">Les modèles disponibles</button>
-        <button onclick="getSales()">Les ventes</button>
+        <form action="/createSale">
+
+            <input type="text" name="product_id" id="product_id" placeholder="id du produit">
+
+            <input type="text" name="partner_id" placeholder="Id du partenaire">
+
+            <input type="number" name="product_qty" id="product_qty" placeholder="Quantité">
+            <button>Créer (CREATE)</button>
+        </form>
+
+
+        <hr>
+        <form action="/sales" method="get">
+            <button>Voir les ventes</button>
+        </form>
 
     </div>
 
 
-    <!-- 
-    [
-  {
-    "id": 2,
-    "name": "S00002",
-    "partner_id": [
-      3,
-      "Wilson Anderegg"
-    ],
-    "amount_total": 24.13,
-    "state": "sale"
-  },
-  {
-    "id": 1,
-    "name": "S00001",
-    "partner_id": [
-      3,
-      "Wilson Anderegg"
-    ],
-    "amount_total": 0,
-    "state": "draft"
-  }
-]
-     -->
+
 
     <div class="box">
-        <strong>2. Actions CRUD Sales</strong>
-        <input type="number" id="sale_id" placeholder="ID (nécessaire pour Update et Delete)">
-        <input type="text" id="sale_product_id" placeholder="Id du produit">
-        <input type="text" id="sale_partner_id" placeholder="id du partenaire">
+        <strong>Créer un produit</strong>
+        <form action="/createProduct" method="post">
 
-        <div class="flx-row">
-            <label for="sale"> sale</label>
-            <input type="radio" id="sale" name="state" value="sale">
-            <label for="draft">draft</label>
-            <input type="radio" id="draft" name="state" value="draft">
+            <input type="text" name="product_name" placeholder="nom du produit" required>
+        <input type="text" name="product_price" placeholder="prix du produit" required>
+        <button>Créer produit</button>
+        </form>
+        
 
-        </div>
-        <input type="number" name="sale_qty" id="sale_qty" placeholder="Quantité">
+        <hr>
+        <strong>Ajouter une image pour un produits</strong>
+
+        <form action="/setProductImage" method="post" enctype="multipart/form-data" accept="image/*">
+
+            <input type="file" placeholder="Image pour un produit" name="product_image" required>
+            <input type="text" placeholder="product_id" name="product_id" required>
+            <button>Set product image</button>
+        </form>
 
 
-        <button onclick="createSale()">Créer (CREATE)</button>
-        <button onclick="createProduct()">Créer un produit</button>
+        <hr>
+        <form action="/products" method="get">
+            <button>Tout les produits</button>
+        </form>
 
-        <button onclick="getProducts()">Tout les produits</button>
 
-        <strong>Réponse Odoo :</strong>
-        <pre id="output">En attente d'action...</pre>
-
-        <script>
+        <!-- <script>
             let currentUid = null;
 
             async function jsonRpcCall(service, method, args) {
@@ -290,7 +269,7 @@
                     ...getCredentials(),
                     'product.product',
                     'create',
-                    [{ name: "Dynamic Product Name", list_price: 25.00 }]
+                    [{ name: "produit missipsa", list_price: 300.00 }]
                 ]);
             }
 
@@ -315,6 +294,21 @@
             }
 
 
+            async function getProcutFields() {
+                if (!currentUid) return alert("Please connect first.");
+
+                await jsonRpcCall('object', 'execute_kw', [
+                    ...getCredentials(),
+                    'product.product',
+                    'fields_get',
+                    [
+                        [] // Excludes temporary/wizard models
+                    ],
+                    { attributes: ['string', 'type', 'help', 'required', 'relation', 'readonly'] }
+                ]);
+            }
+
+
             async function getProducts() {
                 if (!currentUid) return alert("Please connect first.");
 
@@ -333,7 +327,48 @@
 
 
             }
-        </script>
+
+
+            async function fileToBase64(url) {
+                const response = await fetch(url);
+
+                // 2. Convert the HTTP response stream into a Blob object
+                const blob = await response.blob();
+
+                // 3. Read the Blob with FileReader
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+            }
+
+
+            async function setProductImage() {
+                if (!currentUid) return alert("Please connect first.");
+
+                base64Image = await fileToBase64('./unitime_icon_maze.png')
+                // Remove Data URL header (e.g., "data:image/png;base64,") if present
+                const cleanBase64 = base64Image.replace(/^data:image\/\w+;base64,/, '');
+
+                await jsonRpcCall('object', 'execute_kw', [
+                    ...getCredentials(),
+                    'product.product',
+                    'write',
+                    [
+                        [23], // Product ID array
+                        {
+                            'image_1920': cleanBase64
+                        }
+                    ]
+                ]);
+            }
+
+
+
+
+        </script> -->
 </body>
 
 </html>
